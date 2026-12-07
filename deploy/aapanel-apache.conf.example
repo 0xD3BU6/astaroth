@@ -1,0 +1,126 @@
+# astaroth.wtf — Apache vhost for aaPanel
+#
+# Everything is reverse-proxied to the PM2 Node process on 127.0.0.1:1050,
+# which serves BOTH the API and the built SPA. Apache never reads a file from
+# the project directory, which matters here: aaPanel keeps sites under
+# /www/wwwroot/<domain>/, so the repo — including server/.env — sits inside the
+# web root. Proxy-only + the deny rules below mean none of it is reachable.
+#
+# INSTALL (aaPanel UI)
+#   Website → astaroth.wtf → Config  →  replace the contents with this file
+#   then:  Website → astaroth.wtf → SSL → Let's Encrypt → apply
+#
+# INSTALL (shell)
+#   cp deploy/aapanel-apache.conf.example \
+#      /www/server/panel/vhost/apache/astaroth.wtf.conf
+#   /etc/init.d/apache2 configtest   # or: /www/server/apache/bin/apachectl -t
+#   /etc/init.d/apache2 reload
+#
+# Required modules (aaPanel's Apache normally has these; enable in
+# Software Store → Apache → Modules if a configtest complains):
+#   mod_proxy  mod_proxy_http  mod_headers  mod_deflate  mod_ssl  mod_rewrite
+
+<VirtualHost *:80>
+    ServerName astaroth.wtf
+    ServerAlias www.astaroth.wtf
+
+    # Only used if the proxy is ever turned off. Points at the built frontend,
+    # never the repo root — so even a misconfiguration can't expose .env.
+    DocumentRoot "/www/wwwroot/astaroth.wtf/astaroth/client/dist"
+
+    # Let certbot / aaPanel answer ACME challenges from disk.
+    ProxyPass /.well-known/acme-challenge !
+    Alias /.well-known/acme-challenge /www/wwwroot/astaroth.wtf/.well-known/acme-challenge
+    <Directory "/www/wwwroot/astaroth.wtf/.well-known">
+        Require all granted
+    </Directory>
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+    # Behind Cloudflare this header already arrives set to https — only supply a
+    # default when it is absent, or the app is told it is on plain HTTP.
+    <If "-z req('X-Forwarded-Proto')">
+        RequestHeader set X-Forwarded-Proto "http"
+    </If>
+    ProxyPass        / http://127.0.0.1:1050/ connectiontimeout=5 timeout=60
+    ProxyPassReverse / http://127.0.0.1:1050/
+
+    ErrorLog  "/www/wwwlogs/astaroth.wtf-error_log"
+    CustomLog "/www/wwwlogs/astaroth.wtf-access_log" combined
+</VirtualHost>
+
+
+<IfModule mod_ssl.c>
+<VirtualHost *:443>
+    ServerName astaroth.wtf
+    ServerAlias www.astaroth.wtf
+    DocumentRoot "/www/wwwroot/astaroth.wtf/astaroth/client/dist"
+
+    SSLEngine on
+    # aaPanel writes certificates here once you issue them in the panel:
+    SSLCertificateFile    /www/server/panel/vhost/cert/astaroth.wtf/fullchain.pem
+    SSLCertificateKeyFile /www/server/panel/vhost/cert/astaroth.wtf/privkey.pem
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    SSLHonorCipherOrder off
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+
+    # mod_proxy sets X-Forwarded-For itself — that's what Express's
+    # `trust proxy` reads for real client IPs (and therefore rate limiting).
+    # X-Forwarded-Proto is NOT automatic; without it the app can't tell it is
+    # being served over TLS.
+    RequestHeader set X-Forwarded-Proto "https"
+
+    ProxyPass        / http://127.0.0.1:1050/ connectiontimeout=5 timeout=60
+    ProxyPassReverse / http://127.0.0.1:1050/
+
+    # ---- caching -------------------------------------------------------
+    # Vite fingerprints assets (name.<hash>.js) so they can be cached hard.
+    <LocationMatch "^/assets/">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </LocationMatch>
+    # Never cache the shell — it points at the current asset hashes.
+    <LocationMatch "^/(index\.html)?$">
+        Header set Cache-Control "no-store"
+    </LocationMatch>
+
+    # ---- security headers ----------------------------------------------
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # don't advertise the stack
+    Header always unset X-Powered-By
+    ServerSignature Off
+
+    # ---- defence in depth ----------------------------------------------
+    # The proxy above already means Apache serves nothing from disk. These are
+    # here so that if the proxy is ever disabled or reordered, secrets still
+    # cannot be fetched.
+    <FilesMatch "(^\.|\.(env|env\..*|ini|log|sh|cjs|json|lock|md|sql|bak|old|swp)$)">
+        Require all denied
+    </FilesMatch>
+    <DirectoryMatch "/(\.git|\.github|node_modules|server|prisma|deploy|logs)(/|$)">
+        Require all denied
+    </DirectoryMatch>
+    # client/dist is the only thing that may ever be served from disk
+    <Directory "/www/wwwroot/astaroth.wtf/astaroth/client/dist">
+        # every option must carry a +/- prefix, or none may — mixing the two
+        # is a syntax error ("Either all Options must start with + or -")
+        Options +FollowSymLinks -Indexes -ExecCGI
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css \
+            application/javascript application/json image/svg+xml application/xml
+    </IfModule>
+
+    LimitRequestBody 2097152
+
+    ErrorLog  "/www/wwwlogs/astaroth.wtf-error_log"
+    CustomLog "/www/wwwlogs/astaroth.wtf-access_log" combined
+</VirtualHost>
+</IfModule>

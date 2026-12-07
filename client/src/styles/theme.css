@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Design tokens — reproduced from the original crow.rip stylesheet.
+   Dark, warm-plum background with a cream foreground and a rosé-pine-ish
+   accent set, all set in a monospace face.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Kosugi+Maru&display=swap');
+
+:root {
+  color-scheme: dark;
+
+  /* Backgrounds */
+  --color-bg-primary: #362b31;
+  --color-bg-secondary: #2c2328;
+  --color-bg-muted: #4a3e44;
+
+  /* Text */
+  --color-text-primary: #fdfbd4;
+  --color-text-muted: #beae94;
+
+  /* Core accents */
+  --color-red: #fd5e3a;
+  --color-yellow: #ea9d34;
+  --color-green: #37d99e;
+  --color-blue: #3e8fb0;
+  --color-pink: #ea9a97;
+  --color-purple: #c4a7e7;
+
+  /* Soft variants */
+  --color-light-red: #c85a50;
+  --color-light-yellow: #ecd28b;
+  --color-light-green: #8ca589;
+  --color-light-blue: #9ccfd8;
+  --color-light-pink: #ebbcba;
+  --color-light-purple: #ccccff;
+  --color-note: #ccccff;
+
+  /* Semantic roles */
+  --color-accent: #c85a50;
+  /* fill for header pills / nav buttons — sits a step above the page ground */
+  --color-pill: #5b4a52;
+  --color-muted: var(--color-bg-muted);
+  --color-soft: var(--color-text-muted);
+
+  /* Typography */
+  --font-primary: 'JetBrains Mono', 'Kosugi Maru', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: var(--font-primary);
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --max-content: 1200px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(200, 90, 80, 0.08), transparent 60%),
+    var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-primary);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-light-blue);
+  text-decoration: none;
+  transition: color 0.15s var(--ease);
+}
+a:hover {
+  color: var(--color-yellow);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+/* ---- Custom cursor ------------------------------------------------------
+   Anything clickable gets a hand-holding-a-pencil cursor. The `9 34` is the
+   hotspot — the graphite point — so the pencil actually "draws" from where you
+   click rather than from the image's corner. `pointer` is the fallback for
+   browsers that refuse the SVG.
+   ------------------------------------------------------------------------ */
+a,
+button,
+summary,
+select,
+label,
+[role='button'],
+[role='tab'],
+.post-card,
+.social-tile,
+.tilted-card {
+  cursor: url('/cursor-pencil.svg') 9 34, pointer;
+}
+
+/* typing surfaces keep the I-beam, and dead controls say so */
+input:not([type='checkbox']):not([type='radio']):not([type='submit']),
+textarea {
+  cursor: text;
+}
+button:disabled,
+.pill-btn:disabled {
+  cursor: not-allowed;
+}
+
+/* Firefox-friendly scrollbar */
+* {
+  scrollbar-color: var(--color-bg-muted) var(--color-bg-secondary);
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-bg-muted);
+  border-radius: var(--radius-pill);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.container {
+  width: min(100%, var(--max-content));
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.center-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 0 3rem;
+}
+
+.badge,
+.inline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.2em 0.7em;
+  font-size: 0.78rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-muted);
+  color: var(--color-text-primary);
+  border: 1px solid rgba(253, 251, 212, 0.08);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease), transform 0.15s var(--ease);
+}
+.badge:hover,
+.inline-badge:hover {
+  background: var(--color-accent);
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+
+.section-separator {
+  border: none;
+  border-top: 1px solid var(--color-bg-muted);
+  margin: 2rem 0;
+  opacity: 0.6;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.55em 1.1em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-bg-muted);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.18s var(--ease);
+}
+.pill-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-yellow);
+  transform: translateY(-2px);
+}
+.pill-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.tag-link.active {
+  background: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+.loading,
+.empty-state {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: 4rem 1rem;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--color-bg-muted);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 0 1rem;
+  }
+}

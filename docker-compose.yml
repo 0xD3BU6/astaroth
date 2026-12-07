@@ -1,0 +1,84 @@
+# Docker Compose for the astaroth blog.
+#
+# Default (just the database — recommended for local dev):
+#     docker compose up -d
+#   Postgres is then reachable on localhost:5432 with the credentials below,
+#   which already match server/.env. Run the app on the host as usual:
+#     npm run db:setup && npm run dev
+#
+# Full stack (db + API + client, all in containers):
+#     docker compose --profile full up --build
+#   API on http://localhost:5000, client on http://localhost:5173.
+#
+# Optional DB web UI (Adminer on http://localhost:8080):
+#     docker compose --profile tools up -d adminer
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: astaroth-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-astaroth}
+    ports:
+      # Bound to loopback ONLY. A bare "5432:5432" publishes Postgres on every
+      # interface — on a public server that is the whole database exposed to the
+      # internet. The API talks to it over localhost, so this is all it needs.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - astaroth_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-astaroth}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # --- optional: API + client in containers (profile "full") -------------
+  server:
+    profiles: ["full"]
+    build: ./server
+    container_name: astaroth-server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 1050
+      CLIENT_ORIGIN: http://localhost:5173
+      # inside the compose network the DB host is "db", not localhost
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/astaroth?schema=public
+      ADMIN_KEY: change-me
+    ports:
+      - "1050:1050"
+    # apply migrations + seed, then start the API
+    command: sh -c "npx prisma migrate deploy && node src/seed/seed.js && npm start"
+
+  client:
+    profiles: ["full"]
+    build: ./client
+    container_name: astaroth-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      # dev server proxies /api to the server container
+      VITE_PROXY_TARGET: http://server:1050
+    ports:
+      - "5173:5173"
+
+  # --- optional: web DB browser (profile "tools") ------------------------
+  adminer:
+    profiles: ["tools"]
+    image: adminer:latest
+    container_name: astaroth-adminer
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+
+volumes:
+  astaroth_pgdata:

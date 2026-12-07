@@ -1,0 +1,32 @@
+{
+  "name": "astaroth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "astaroth.wtf — a PERN blog: Postgres, Express, React, Node",
+  "scripts": {
+    "dev": "concurrently -n server,client -c magenta,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install && npm --prefix server run prisma:generate",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm --prefix server run prisma:migrate",
+    "db:setup": "npm --prefix server run prisma:migrate && npm --prefix server run seed",
+    "seed": "npm --prefix server run seed",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+
+    "//": "--- production ---",
+    "install:prod": "npm ci --omit=dev && npm --prefix server ci && npm --prefix client ci && npm --prefix server run prisma:generate",
+    "migrate:deploy": "npm --prefix server run prisma:deploy",
+    "deploy": "npm run install:prod && npm run build && npm run migrate:deploy && npm run pm2:reload",
+    "pm2:start": "pm2 start ecosystem.config.cjs --env production",
+    "pm2:reload": "pm2 reload ecosystem.config.cjs --env production --update-env",
+    "pm2:stop": "pm2 stop astaroth-api",
+    "pm2:logs": "pm2 logs astaroth-api",
+    "pm2:status": "pm2 status"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

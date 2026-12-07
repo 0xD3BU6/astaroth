@@ -1,0 +1,895 @@
+/* ==========================================================================
+   Motion & personality.
+
+   The site should feel *alive* rather than merely dark: holographic cards,
+   a retro CRT mode, film grain, a mascot that reacts to being poked, and a
+   konami-code party mode. All original implementations.
+
+   Everything here degrades to stillness under prefers-reduced-motion.
+   ========================================================================== */
+
+/* ---- Page load / route change ------------------------------------------ */
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+main {
+  animation: pageFadeIn 0.45s var(--ease) both;
+}
+
+/* ---- Holographic post cards ---------------------------------------------
+   Three stacked layers:
+     ::before  a blurred conic rainbow bloom behind the card
+     ::after   a pointer-anchored prismatic wash on the face
+     .holo-sweep  a diagonal shine that sweeps across on hover
+   --mx/--my/--tilt-* are written from JS (useTilt).
+   ------------------------------------------------------------------------ */
+.post-card {
+  --mx: 50%;
+  --my: 50%;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --tilt-scale: 1;
+  --reveal-y: 0px;
+  transform-style: preserve-3d;
+  /* springs drive the vars from JS; reveal shares the same transform so
+     neither can clobber the other */
+  transform: perspective(900px) translateY(var(--reveal-y))
+    rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(var(--tilt-scale));
+  /* no transition on transform — the spring is the easing */
+  transition: box-shadow 0.4s var(--ease), opacity 0.5s var(--ease);
+  will-change: transform;
+  /* deliberately NOT overflow:hidden — the bloom has to spill past the edges.
+     Anything that needs clipping (the artwork, the shine) clips itself. */
+}
+
+/* caption that trails the cursor */
+.tilted-card__caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  padding: 0.28em 0.7em;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 15, 24, 0.92);
+  border: 1px solid rgba(253, 251, 212, 0.16);
+  color: var(--color-text-primary);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  backdrop-filter: blur(4px);
+}
+.post-card.reveal { opacity: 0; --reveal-y: 20px; }
+.post-card.reveal.is-visible { opacity: 1; --reveal-y: 0px; }
+
+/* the bloom — a big, soft magenta→gold halo that spills well past the card.
+   The card must NOT clip it, so the bloom lives on a wrapper-free pseudo
+   element with a large negative inset and heavy blur. */
+.post-card::before {
+  content: '';
+  position: absolute;
+  inset: -68px;
+  z-index: -1;
+  border-radius: calc(var(--radius-card) + 56px);
+  background:
+    radial-gradient(closest-side at 32% 24%, #ff2fd0 0%, rgba(255, 47, 208, 0.8) 40%, transparent 76%),
+    radial-gradient(closest-side at 76% 80%, #f6e23c 0%, rgba(255, 168, 48, 0.75) 42%, transparent 78%),
+    radial-gradient(closest-side at 84% 34%, #ff8a3a 0%, rgba(255, 138, 58, 0.55) 44%, transparent 80%),
+    radial-gradient(closest-side at 16% 78%, #ff5ca8 0%, rgba(255, 92, 168, 0.5) 46%, transparent 82%);
+  filter: blur(56px);
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+  pointer-events: none;
+}
+.post-card:hover::before,
+.post-card:focus-within::before {
+  opacity: 0.95;
+  transform: scale(1.04);
+  animation: paletteGlow 7s ease-in-out infinite;
+}
+@keyframes paletteGlow {
+  0%, 100% { filter: blur(42px) hue-rotate(0deg); }
+  50%      { filter: blur(50px) hue-rotate(24deg); }
+}
+
+/* Holographic wash. This sits ABOVE the card contents (z-index 7 vs the
+   content's 5) and blends with `screen`, so the artwork, title and tags all
+   get lightened by it — that full-card bleach is the whole look. */
+.post-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 105, 224, 1) 0%, rgba(255, 105, 224, 0.72) 30%, transparent 60%),
+    radial-gradient(circle at 76% 80%, rgba(250, 232, 74, 1) 0%, rgba(250, 232, 74, 0.62) 28%, transparent 60%),
+    radial-gradient(circle at 84% 26%, rgba(210, 180, 255, 0.85) 0%, transparent 52%),
+    radial-gradient(circle at 14% 84%, rgba(255, 160, 96, 0.75) 0%, transparent 54%),
+    radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.95) 0%, rgba(255,255,255,0.5) 26%, transparent 58%),
+    radial-gradient(640px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.85) 0%, transparent 55%);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.post-card:hover::after,
+.post-card:focus-within::after { opacity: 1; }
+
+/* the artwork loses its dark inner shadow while washed */
+.post-card:hover .post-thumb-wrapper::after { opacity: 0; transition: opacity 0.4s var(--ease); }
+
+/* the grid clips nothing, so blooms can overlap freely */
+.post-grid, .featured-wrap { overflow: visible; }
+
+/* diagonal shine sweep — animates its own background so it stays inside the
+   card's rounded box without needing overflow:hidden on the card */
+.post-card .holo-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: var(--radius-card);
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(253, 251, 212, 0.30) 47%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(253, 251, 212, 0.30) 53%,
+    transparent 60%
+  );
+  background-size: 260% 100%;
+  background-position: 160% 0;
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+.post-card:hover .holo-sweep {
+  animation: holoShineSweep 1s var(--ease);
+}
+@keyframes holoShineSweep {
+  0%   { opacity: 0; background-position: 160% 0; }
+  30%  { opacity: 1; }
+  100% { opacity: 0; background-position: -60% 0; }
+}
+
+.post-card:hover { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52); }
+
+/* card contents ride above the washes */
+.post-card__link,
+.post-card .post-meta { position: relative; z-index: 5; }
+.post-card__pin,
+.post-card__views { z-index: 5; }
+
+/* The home card uses the same tilt engine with a quieter, more dimensional
+   finish. The generic rainbow wash is intentionally toned down here so the
+   artwork and type keep their contrast while the cursor still leaves a trace. */
+.post-card--featured::before {
+  inset: -48px;
+  border-radius: calc(var(--radius-card) + 42px);
+  background:
+    radial-gradient(circle at 18% 22%, rgba(234, 154, 151, 0.7), transparent 48%),
+    radial-gradient(circle at 82% 76%, rgba(196, 167, 231, 0.65), transparent 50%),
+    radial-gradient(circle at 66% 18%, rgba(62, 143, 176, 0.38), transparent 44%);
+  filter: blur(42px);
+  opacity: 0.18;
+  transform: scale(0.94);
+}
+.post-card--featured:hover::before,
+.post-card--featured:focus-within::before {
+  opacity: 0.58;
+  transform: scale(1.03);
+  animation: featuredAura 7s ease-in-out infinite;
+}
+@keyframes featuredAura {
+  0%, 100% { filter: blur(42px) hue-rotate(0deg); }
+  50% { filter: blur(48px) hue-rotate(16deg); }
+}
+.post-card--featured::after {
+  background:
+    radial-gradient(
+      360px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.18),
+      rgba(196, 167, 231, 0.07) 28%,
+      transparent 64%
+    ),
+    linear-gradient(120deg, rgba(235, 188, 186, 0.04), transparent 38%, rgba(156, 207, 216, 0.035));
+  mix-blend-mode: normal;
+  opacity: 0.18;
+}
+.post-card--featured:hover::after,
+.post-card--featured:focus-within::after {
+  opacity: 0.72;
+}
+.post-card--featured .holo-sweep {
+  z-index: 6;
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    rgba(253, 251, 212, 0.08) 47%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(253, 251, 212, 0.08) 53%,
+    transparent 60%
+  );
+}
+.post-card--featured:hover {
+  box-shadow:
+    0 30px 70px rgba(13, 8, 13, 0.55),
+    0 0 0 1px rgba(235, 188, 186, 0.1);
+}
+.post-card--featured .post-card__link,
+.post-card--featured .post-meta,
+.post-card--featured .featured-card__topline {
+  transform-style: preserve-3d;
+}
+
+/* staggered entrance for a grid of cards */
+.post-grid > .post-card { animation: cardFadeIn 0.5s var(--ease) both; }
+.post-grid > .post-card:nth-child(1) { animation-delay: 0.02s; }
+.post-grid > .post-card:nth-child(2) { animation-delay: 0.08s; }
+.post-grid > .post-card:nth-child(3) { animation-delay: 0.14s; }
+.post-grid > .post-card:nth-child(4) { animation-delay: 0.20s; }
+.post-grid > .post-card:nth-child(5) { animation-delay: 0.26s; }
+.post-grid > .post-card:nth-child(6) { animation-delay: 0.32s; }
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; }
+}
+
+/* ---- Scroll reveal (generic elements) ---------------------------------- */
+.reveal:not(.post-card) {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+}
+.reveal:not(.post-card).is-visible { opacity: 1; transform: none; }
+
+/* ---- Header: logo swaps to the version, wrapped in a holographic ring --- */
+.site-logo {
+  position: relative;
+  padding: 0.45rem 1.2rem;
+  gap: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-pill);
+  transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+}
+/* the gradient ring + bloom, revealed on hover */
+.site-logo::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(95deg, #ffc38a, #ff8ad8 28%, #c4a7e7 52%, #9ccfd8 74%, #ffe6a7);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+.site-logo::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  z-index: -2;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(95deg, #ffc38a, #ff8ad8 30%, #c4a7e7 55%, #9ccfd8 78%);
+  filter: blur(18px);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+.site-logo:hover {
+  border-color: transparent;
+  background: #141019;
+}
+.site-logo:hover::before { opacity: 1; }
+.site-logo:hover::after { opacity: 0.75; }
+
+/* mark steps aside so the hover label can take the whole pill */
+.site-logo__mark {
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease), max-width 0.25s var(--ease);
+  max-width: 48px;
+}
+.site-logo:hover .site-logo__mark {
+  opacity: 0;
+  transform: scale(0.6);
+  max-width: 0;
+}
+
+/* Label and version occupy the same grid cell and cross-fade.
+   A min-width sized for the longer of the two keeps the pill from resizing
+   mid-swap; left-aligned so the text sits right next to the icon rather than
+   drifting to the middle of a stretched pill. */
+/* Width is animated between the resting name and the hover label, so it has to
+   be explicit. Sized for "astaroth.wtf" at ~0.62em per glyph in the mono face —
+   too narrow and the name spills out past the pill. */
+.site-logo__swap {
+  position: relative;
+  display: grid;
+  min-width: 124px;
+  width: 124px;
+  place-items: center start;
+  flex: none;
+  overflow: hidden;
+  transition: width 0.32s var(--ease);
+}
+.site-logo__label,
+.site-logo .site-logo__hover-label {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.site-logo__label { font-size: 1.05rem; }
+.site-logo .site-logo__hover-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: lowercase;
+  color: #fdfbd4;
+  opacity: 0;
+  transform: translateY(7px);
+}
+.site-logo:hover .site-logo__swap { width: 152px; }
+.site-logo:hover .site-logo__label { opacity: 0; transform: translateY(-7px); }
+.site-logo:hover .site-logo__hover-label { opacity: 1; transform: none; }
+
+.site-logo:hover .site-logo__mark { animation: logoBob 0.6s var(--ease); }
+@keyframes logoBob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30%      { transform: translateY(-5px) rotate(-12deg); }
+  60%      { transform: translateY(1px) rotate(8deg); }
+}
+/* click the logo 5× for a spin */
+.site-logo.is-silly .site-logo__mark { animation: crazyLogo 1.1s var(--ease); }
+@keyframes crazyLogo {
+  0%   { transform: rotate(0) scale(1); }
+  40%  { transform: rotate(380deg) scale(1.5); }
+  70%  { transform: rotate(340deg) scale(0.9); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.header-icon-btn,
+.site-nav a {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: var(--color-pill);
+  color: var(--color-text-primary);
+  position: relative;
+  transition: all 0.2s var(--ease);
+}
+.header-icon-btn:hover,
+.site-nav a:hover,
+.site-nav a.active {
+  color: var(--color-yellow);
+  background: #6e5a63; /* fallback for browsers without color-mix */
+  background: color-mix(in srgb, var(--color-pill) 78%, #fdfbd4 22%);
+}
+.header-icon-btn:hover,
+.site-nav a:hover { animation: navPopWiggle 0.45s var(--ease); }
+@keyframes navPopWiggle {
+  0%   { transform: translateY(0) scale(1) rotate(0); }
+  35%  { transform: translateY(-4px) scale(1.12) rotate(-7deg); }
+  70%  { transform: translateY(-2px) scale(1.05) rotate(5deg); }
+  100% { transform: translateY(-2px) scale(1.05) rotate(0); }
+}
+/* active page: a soft tint rather than a hard ring */
+.site-nav a.active {
+  color: var(--color-yellow);
+  border-color: rgba(200, 90, 80, 0.55);
+  background: rgba(200, 90, 80, 0.14);
+  box-shadow: none;
+}
+
+/* nav labels as hover tooltips */
+.site-nav .nav-text {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.9);
+  padding: 0.3em 0.75em;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: #171119;
+  border: 1px solid var(--color-accent);
+  color: var(--color-light-yellow);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+  z-index: 10;
+}
+/* little arrow */
+.site-nav .nav-text::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: var(--color-accent);
+}
+.site-nav a:hover .nav-text {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+/* Each icon is its own free-standing pill — no grouping container behind them */
+.site-nav ul {
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.site-nav a {
+  width: 42px;
+  height: 42px;
+  border-color: transparent;
+  background: var(--color-pill);
+}
+.site-nav a:hover {
+  border-color: transparent;
+  background: #6e5a63; /* fallback */
+  background: color-mix(in srgb, var(--color-pill) 78%, #fdfbd4 22%);
+}
+.site-nav a.active {
+  border-color: rgba(200, 90, 80, 0.45);
+  background: #7b4f52; /* fallback */
+  background: color-mix(in srgb, var(--color-pill) 72%, var(--color-accent) 28%);
+  color: var(--color-yellow);
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .site-nav.open a {
+    width: auto; height: auto; border-radius: 10px;
+    justify-content: flex-start; grid-auto-flow: column;
+    gap: 0.6rem; padding: 0.5rem 0.8rem; animation: none;
+  }
+  .site-nav.open .nav-text {
+    position: static; transform: none; opacity: 1;
+    border: none; background: none; padding: 0; font-size: 0.9rem;
+  }
+  .site-nav ul { align-items: stretch; }
+}
+
+/* ---- Film grain (always on, very subtle) -------------------------------- */
+.grain-overlay {
+  position: fixed;
+  inset: -150%;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-4%, 3%); }
+  40%  { transform: translate(3%, -4%); }
+  60%  { transform: translate(-3%, -3%); }
+  80%  { transform: translate(4%, 4%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---- CRT mode ----------------------------------------------------------- */
+.crt-toggle {
+  position: fixed;
+  left: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.9em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-bg-muted);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  font-family: var(--font-primary);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+.crt-toggle:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
+.crt-toggle__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--color-bg-muted);
+  transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.crt-toggle.is-on .crt-toggle__dot {
+  background: var(--color-green);
+  box-shadow: 0 0 8px var(--color-green);
+}
+
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+body.crt-on .crt-overlay { opacity: 1; }
+/* scanlines */
+.crt-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.18) 0px, rgba(0, 0, 0, 0.18) 1px,
+    transparent 1px, transparent 3px
+  );
+}
+/* vignette + chroma bleed + a slow rolling band */
+.crt-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 0%, rgba(253, 251, 212, 0.05) 50%, transparent 100%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(90deg, rgba(253, 94, 58, 0.06), transparent 22%, transparent 78%, rgba(62, 143, 176, 0.06));
+  background-size: 100% 240px, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: crtRoll 7s linear infinite;
+}
+@keyframes crtRoll {
+  0%   { background-position: 0 -240px, 0 0, 0 0; }
+  100% { background-position: 0 100vh, 0 0, 0 0; }
+}
+/* the switch-on flash */
+body.crt-booting .crt-overlay { animation: crtPowerOn 0.5s var(--ease); }
+@keyframes crtPowerOn {
+  0%   { transform: scaleY(0.004) scaleX(1.2); filter: brightness(4); opacity: 1; }
+  45%  { transform: scaleY(0.02) scaleX(1); filter: brightness(2.4); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+body.crt-on { animation: crtFlicker 5s steps(60) infinite; }
+@keyframes crtFlicker {
+  0%, 96%, 100% { filter: none; }
+  97% { filter: brightness(1.07) saturate(1.12); }
+  98% { filter: brightness(0.96); }
+}
+
+/* ---- The Ant King ------------------------------------------------------- */
+.mascot {
+  position: fixed;
+  right: 0.55rem;
+  bottom: 3.15rem;
+  z-index: 56;
+  width: 156px;
+  height: 172px;
+  /* strip every scrap of native button chrome — otherwise the browser paints a
+     background plate behind the character */
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  line-height: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+  transition: filter 0.3s var(--ease);
+}
+.mascot::-moz-focus-inner { border: 0; padding: 0; }
+.mascot:focus-visible {
+  outline: 2px solid var(--aura, #b56cff);
+  outline-offset: 5px;
+  border-radius: 35%;
+}
+.mascot:hover {
+  filter:
+    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 11px var(--aura, #c4a7e7));
+}
+.beru-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  transform-origin: 50% 85%;
+}
+.beru-art img {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity 0.28s ease, filter 0.25s ease, transform 0.25s var(--ease);
+}
+.beru-art__form--deadly { opacity: 1; }
+.beru-art__form--chill,
+.beru-art__form--drama,
+.beru-art__form--pout { opacity: 0; }
+.mood-chill .beru-art__form--deadly,
+.mood-sleepy .beru-art__form--deadly,
+.mood-drama .beru-art__form--deadly,
+.mood-pout .beru-art__form--deadly { opacity: 0; }
+.mood-chill .beru-art__form--chill,
+.mood-sleepy .beru-art__form--chill { opacity: 1; }
+.mood-drama .beru-art__form--drama { opacity: 1; }
+.mood-pout .beru-art__form--pout { opacity: 1; }
+.beru-art__aura {
+  position: absolute;
+  z-index: 1;
+  inset: 14% 10% 7%;
+  border-radius: 48%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--beru-aura) 70%, transparent), transparent 68%);
+  filter: blur(10px);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.mascot:hover .beru-art img {
+  filter: brightness(1.08) contrast(1.04) saturate(1.1);
+  transform: scale(1.035);
+}
+.mood-chill .beru-art img { filter: brightness(1.04) saturate(1.06); }
+.mood-sleepy .beru-art img { filter: brightness(0.82) saturate(0.7) contrast(0.94); }
+.mood-drama .beru-art img { filter: brightness(1.07) saturate(1.12); }
+.mood-jolly .beru-art img { filter: brightness(1.13) saturate(1.08); }
+.mood-proud .beru-art img { filter: sepia(0.1) brightness(1.08) saturate(1.12); }
+.mood-pout .beru-art img { filter: brightness(1.03) saturate(0.94); }
+.mood-angry .beru-art img { filter: hue-rotate(62deg) contrast(1.18) saturate(1.65); }
+.mood-shadow .beru-art img { filter: brightness(0.72) contrast(1.3) saturate(1.45) hue-rotate(-16deg); }
+.mood-roar .beru-art img { filter: hue-rotate(68deg) brightness(1.12) contrast(1.2) saturate(1.8); }
+
+/* idle: a slow menacing hover */
+.mascot.mood-idle { animation: kingIdle 3.6s ease-in-out infinite; }
+@keyframes kingIdle {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+/* chill: seated Beru rocks gently while waiting for his liege */
+.mascot.mood-chill { animation: kingChill 2.4s ease-in-out infinite; }
+@keyframes kingChill {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg) scale(0.96); }
+  50% { transform: translateY(-5px) rotate(1.5deg) scale(1); }
+}
+
+/* sleepy: the seated form nods off mid-guard duty */
+.mascot.mood-sleepy { animation: kingSleepy 3.2s ease-in-out infinite; }
+@keyframes kingSleepy {
+  0%, 100% { transform: translateY(3px) rotate(-3deg) scale(0.94); }
+  45% { transform: translateY(5px) rotate(2deg) scale(0.92, 0.96); }
+  55% { transform: translateY(1px) rotate(-1deg) scale(0.95); }
+}
+
+/* drama: popcorn, palace intrigue, and absolutely no blinking */
+.mascot.mood-drama { animation: kingDrama 0.75s var(--ease) infinite; }
+@keyframes kingDrama {
+  0%, 100% { transform: translateY(1px) rotate(-2deg) scale(0.98); }
+  45% { transform: translateY(-7px) rotate(2deg) scale(1.04); }
+  65% { transform: translateY(-3px) rotate(0) scale(1.01); }
+}
+
+/* jolly: springy bounce, tilting side to side */
+.mascot.mood-jolly { animation: kingJolly 0.55s var(--ease) infinite; }
+@keyframes kingJolly {
+  0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); }
+  25%      { transform: translateY(-14px) rotate(4deg) scale(1.06, 0.96); }
+  50%      { transform: translateY(0) rotate(6deg) scale(0.97, 1.05); }
+  75%      { transform: translateY(-8px) rotate(-4deg) scale(1.03); }
+}
+
+/* proud: chest out, crown high */
+.mascot.mood-proud { animation: kingProud 1.8s ease-in-out infinite; }
+@keyframes kingProud {
+  0%, 100% { transform: translateY(0) scale(1.04); }
+  50% { transform: translateY(-6px) scale(1.09); }
+}
+
+/* pout: tiny pleading tremble */
+.mascot.mood-pout { animation: kingPout 0.85s ease-in-out infinite; }
+@keyframes kingPout {
+  0%, 100% { transform: translate(0, 2px) rotate(-1deg) scale(0.96); }
+  35% { transform: translate(-2px, -2px) rotate(-2deg) scale(0.99); }
+  70% { transform: translate(2px, -2px) rotate(2deg) scale(0.99); }
+}
+
+/* angry: tight furious vibration */
+.mascot.mood-angry { animation: kingAngry 0.12s steps(2) infinite; }
+@keyframes kingAngry {
+  0%   { transform: translate(-3px, 0) rotate(-3deg) scale(1.07); }
+  50%  { transform: translate(3px, -2px) rotate(3deg) scale(1.09); }
+  100% { transform: translate(-2px, 1px) rotate(-2deg) scale(1.07); }
+}
+
+/* shadow: nearly still, with an unnatural slow drift */
+.mascot.mood-shadow { animation: kingShadow 2.8s ease-in-out infinite; }
+@keyframes kingShadow {
+  0%, 100% { transform: translateY(1px) scale(1.02); opacity: 0.88; }
+  50% { transform: translateY(-9px) scale(1.08); opacity: 1; }
+}
+
+/* roar: rears back, then lunges at the screen */
+.mascot.mood-roar { animation: kingRoar 0.7s var(--ease); }
+@keyframes kingRoar {
+  0%   { transform: scale(1) rotate(0); }
+  20%  { transform: scale(0.86) translateY(6px) rotate(-4deg); }
+  45%  { transform: scale(1.55) translateY(-10px) rotate(3deg); }
+  70%  { transform: scale(1.32) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* the aura swells with the mood */
+.beru-art__aura { transform-origin: 50% 54%; }
+.mood-idle  .beru-art__aura { animation: auraPulse 3s ease-in-out infinite; }
+.mood-chill .beru-art__aura { animation: auraPulse 1.8s ease-in-out infinite; }
+.mood-sleepy .beru-art__aura { animation: auraPulse 3.6s ease-in-out infinite; }
+.mood-drama .beru-art__aura { animation: auraPulse 0.75s ease-in-out infinite; }
+.mood-jolly .beru-art__aura { animation: auraPulse 0.9s ease-in-out infinite; }
+.mood-proud .beru-art__aura { animation: auraPulse 1.3s ease-in-out infinite; }
+.mood-pout .beru-art__aura { animation: auraPulse 1.4s ease-in-out infinite; }
+.mood-angry .beru-art__aura { animation: auraRage 0.5s ease-in-out infinite; }
+.mood-shadow .beru-art__aura { animation: auraRage 1.8s ease-in-out infinite; }
+.mood-roar  .beru-art__aura { animation: auraBurst 0.7s var(--ease); }
+@keyframes auraPulse {
+  0%, 100% { opacity: 0.16; transform: scale(1); }
+  50%      { opacity: 0.3;  transform: scale(1.1); }
+}
+@keyframes auraRage {
+  0%, 100% { opacity: 0.32; transform: scale(1.08); }
+  50%      { opacity: 0.55; transform: scale(1.2); }
+}
+@keyframes auraBurst {
+  0%   { opacity: 0.7; transform: scale(0.9); }
+  60%  { opacity: 0.45; transform: scale(1.9); }
+  100% { opacity: 0.2; transform: scale(1.1); }
+}
+
+/* the roar rattles the page itself */
+body.king-roaring { animation: screamShake 0.5s var(--ease); }
+@keyframes screamShake {
+  0%, 100% { transform: translate(0, 0); }
+  15%  { transform: translate(-6px, 3px); }
+  30%  { transform: translate(5px, -4px); }
+  45%  { transform: translate(-5px, -2px); }
+  60%  { transform: translate(4px, 4px); }
+  80%  { transform: translate(-2px, 1px); }
+}
+
+/* speech bubble tinted by mood */
+.speech-chill { border-color: #67e8ff; color: #b9f5ff; }
+.speech-sleepy { border-color: #88a9d6; color: #c7d8ee; }
+.speech-drama { border-color: #55ddff; color: #c2f7ff; }
+.speech-proud { border-color: #f0c76a; color: #f8df9f; }
+.speech-pout { border-color: #c78cff; color: #ead7ff; }
+.speech-angry { border-color: #ff304f; color: #ff9aaa; }
+.speech-shadow { border-color: #6246d8; color: #b9aaff; }
+.speech-roar  { border-color: #ff174d; color: #ffc0cb; font-weight: 700; letter-spacing: 0.08em; }
+.speech-jolly { border-color: #d6a8ff; color: #e8d3ff; }
+
+/* little hearts / sparks that pop off the mascot */
+.mascot-spark {
+  position: fixed;
+  z-index: 57;
+  pointer-events: none;
+  font-size: 1rem;
+  animation: sparkPop 0.9s var(--ease) forwards;
+}
+@keyframes sparkPop {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  25%  { opacity: 1; transform: translate(var(--dx, 0), -18px) scale(1.15); }
+  100% { opacity: 0; transform: translate(var(--dx, 0), -54px) scale(0.85); }
+}
+
+.mascot-speech {
+  position: fixed;
+  right: 7.5rem;
+  bottom: 6rem;
+  z-index: 57;
+  max-width: 220px;
+  padding: 0.5em 0.9em;
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-bg-muted);
+  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  pointer-events: none;
+  animation: popIn 0.25s var(--ease);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 620px) {
+  .mascot {
+    right: 0.35rem;
+    bottom: 3.7rem;
+    width: 120px;
+    height: 132px;
+  }
+  .mascot-speech {
+    right: 6rem;
+    bottom: 5.5rem;
+  }
+}
+
+/* ---- Konami party mode -------------------------------------------------- */
+body.party-mode { animation: partyHue 4s linear infinite; }
+@keyframes partyHue {
+  to { filter: hue-rotate(360deg); }
+}
+.confetti-piece {
+  position: fixed;
+  top: -14px;
+  z-index: 9997;
+  width: 9px;
+  height: 14px;
+  pointer-events: none;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0.15; transform: translateY(102vh) rotate(720deg); }
+}
+.party-banner {
+  position: fixed;
+  left: 50%;
+  top: 84px;
+  transform: translateX(-50%);
+  z-index: 9998;
+  padding: 0.5em 1.2em;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-accent);
+  color: var(--color-yellow);
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  animation: popIn 0.3s var(--ease);
+}
+
+/* ---- Typewriter caret --------------------------------------------------- */
+.typewriter::after {
+  content: '▊';
+  margin-left: 2px;
+  color: var(--color-accent);
+  animation: cursorBlink 1s steps(1) infinite;
+}
+@keyframes cursorBlink { 50% { opacity: 0; } }
+
+/* ---- Reduced motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  main,
+  .post-grid > .post-card,
+  .mascot,
+  .king-aura,
+  .king-antennae,
+  body.king-roaring,
+  .grain-overlay,
+  body.crt-on,
+  body.party-mode,
+  .crt-overlay::after {
+    animation: none !important;
+  }
+  .post-card,
+  .reveal,
+  .post-card.reveal {
+    transform: none !important;
+    opacity: 1;
+    transition: box-shadow 0.3s ease;
+  }
+  .tilted-card__caption { display: none; }
+  .post-card:hover::before { animation: none; }
+  .header-icon-btn:hover,
+  .site-nav a:hover,
+  .site-logo:hover i { animation: none; }
+}

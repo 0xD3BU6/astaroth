@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#241d33"/>
+      <stop offset="0.55" stop-color="#2c2130"/>
+      <stop offset="1" stop-color="#17111b"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5">
+      <stop offset="0" stop-color="#ffe9b0" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#ea9d34" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ea9d34" stop-opacity="0"/>
+    </radialGradient>
+    <!-- comic halftone -->
+    <pattern id="halftone" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="rgba(253,251,212,0.16)"/>
+      <circle cx="7" cy="7" r="1" fill="rgba(253,251,212,0.10)"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="halfMask"><rect width="640" height="400" fill="url(#fade)"/></mask>
+  </defs>
+
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <rect width="640" height="400" fill="url(#halftone)" mask="url(#halfMask)"/>
+
+  <!-- moon -->
+  <circle cx="430" cy="140" r="150" fill="url(#moonGlow)"/>
+  <circle cx="430" cy="140" r="82" fill="#f6e2ae"/>
+  <g fill="#e2cb95" opacity="0.75">
+    <circle cx="404" cy="118" r="13"/>
+    <circle cx="452" cy="160" r="9"/>
+    <circle cx="440" cy="106" r="6"/>
+    <circle cx="410" cy="166" r="7"/>
+  </g>
+
+  <!-- distant skyline -->
+  <g fill="#150f1a" opacity="0.9">
+    <rect x="0" y="250" width="54" height="150"/>
+    <rect x="58" y="286" width="40" height="114"/>
+    <rect x="104" y="262" width="60" height="138"/>
+    <rect x="556" y="272" width="46" height="128"/>
+    <rect x="606" y="240" width="34" height="160"/>
+  </g>
+  <g fill="#ea9d34" opacity="0.55">
+    <rect x="12" y="266" width="7" height="10"/><rect x="28" y="288" width="7" height="10"/>
+    <rect x="116" y="280" width="7" height="10"/><rect x="140" y="304" width="7" height="10"/>
+    <rect x="566" y="292" width="7" height="10"/><rect x="616" y="262" width="7" height="10"/>
+  </g>
+
+  <!-- rooftop ledge -->
+  <path d="M196 316 H470 V400 H196 Z" fill="#100b14"/>
+  <path d="M196 316 H470" stroke="#5b4770" stroke-width="3" opacity="0.6"/>
+
+  <!-- the figure: crouched on the ledge, cape caught by the wind -->
+  <g fill="#0d090f">
+    <!-- cape sweeping left -->
+    <path d="M318 214 C268 228, 218 262, 196 316 L268 316 C266 282, 288 244, 322 232 Z"/>
+    <path d="M330 220 C300 244, 286 282, 292 316 L330 316 Z" opacity="0.95"/>
+    <!-- torso, hunched -->
+    <path d="M322 216 C336 202, 366 202, 376 218 L382 268 C374 282, 330 282, 320 266 Z"/>
+    <!-- hood -->
+    <path d="M334 210 C332 186, 366 178, 376 198 C380 208, 374 218, 366 222 L340 222 Z"/>
+    <!-- forward arm braced on the ledge -->
+    <path d="M372 240 C388 254, 392 292, 386 316 L366 316 C368 288, 360 262, 352 250 Z"/>
+    <!-- coiled leg -->
+    <path d="M322 260 C310 274, 306 300, 312 316 L346 316 C340 296, 344 274, 350 264 Z"/>
+  </g>
+
+  <!-- rim light from the moon -->
+  <g stroke="#ffdf9c" stroke-width="2.4" fill="none" opacity="0.85" stroke-linecap="round">
+    <path d="M376 198 C381 208, 376 218, 368 222"/>
+    <path d="M378 220 L384 266"/>
+    <path d="M386 248 C392 268, 393 296, 388 314"/>
+  </g>
+  <!-- eye slit -->
+  <path d="M352 200 L366 204" stroke="#fdfbd4" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- comic speed lines -->
+  <g stroke="#fdfbd4" stroke-width="2" opacity="0.16" stroke-linecap="round">
+    <path d="M92 96 h72"/><path d="M64 118 h108"/><path d="M108 140 h58"/>
+  </g>
+  <!-- ink splatter -->
+  <g fill="#0d090f" opacity="0.5">
+    <circle cx="520" cy="352" r="6"/><circle cx="536" cy="368" r="3"/><circle cx="504" cy="372" r="2.5"/>
+  </g>
+
+  <text x="34" y="52" font-family="monospace" font-size="19" fill="rgba(253,251,212,0.45)">~/devlog $</text>
+</svg>

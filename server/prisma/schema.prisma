@@ -1,0 +1,61 @@
+// Prisma schema for the devlog blog (Postgres).
+// Run `npm run prisma:migrate` (dev) or `npm run prisma:push` to sync.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  slug      String   @unique
+  excerpt   String   @default("")
+  abstract  String   @default("")
+  content   String   @default("")
+  thumbnail String   @default("/thumbnails/default.svg")
+  tags      String[] @default([])
+  category  String   @default("post") // "post" | "project" | "ctf"
+  series    String   @default("")
+  part      Int?
+  date      DateTime @default(now())
+  pinned    Boolean  @default(false)
+  published Boolean  @default(true)
+  views     Int      @default(0)
+  readTime  Int      @default(1)
+  wordCount Int      @default(0)
+
+  // Project-only metadata (flat, nullable columns; reassembled into a `project` object by the API)
+  projectRepo    String?
+  projectStack   String?
+  projectStatus  String?
+  projectShipped DateTime?
+
+  // CTF-only metadata (reassembled into a `ctf` object by the API)
+  ctfPlatform   String? // hack the box, tryhackme, picoctf, …
+  ctfDifficulty String? // easy | medium | hard | insane
+  ctfOs         String? // linux | windows | other
+  ctfPwned      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([published])
+  @@index([date])
+  @@index([tags], type: Gin)
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String   @default("no subject")
+  body      String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,723 @@
+/* ==========================================================================
+   Component styles — header, post cards, hero, post body, footer, etc.
+   ========================================================================== */
+
+/* ---- Header ------------------------------------------------------------- */
+/* No bar: the header sits directly on the page background and only the pills
+   read as chrome. No fill, no blur, no bottom rule. */
+/* Not sticky: the reading-progress bar already tracks position on post pages,
+   so the header scrolls away with the rest of the document. */
+.site-header {
+  position: relative;
+  z-index: 40;
+  background: transparent;
+  border-bottom: none;
+}
+/* Full-bleed: no max-width cap, so the logo sits near the left edge and the nav
+   near the right one, with the status line filling everything between. */
+.header-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  /* breathing room above the pills so they don't sit flush to the viewport */
+  padding: 2rem 2.75rem 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+@media (max-width: 900px) {
+  .header-container { padding: 1.5rem 1.25rem 0.75rem; gap: 1rem; }
+}
+/* the pills must never shrink below their text — only the middle status line
+   is allowed to give way when space runs short */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: none;
+}
+.site-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  flex: none;
+  white-space: nowrap;
+}
+/* A circular viewport zooms past the source PNG's large empty margins so the
+   actual mark, rather than its canvas, becomes the focal point. */
+.site-logo__mark {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #151019;
+  border: 1px solid rgba(196, 167, 231, 0.38);
+  box-shadow:
+    0 0 0 3px rgba(196, 167, 231, 0.07),
+    0 0 18px rgba(196, 167, 231, 0.24);
+}
+.site-logo__icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.42);
+}
+/* the logo's hover treatment (swap to version + gradient ring) lives in
+   effects.css; these are just the resting styles */
+.site-logo__label {
+  font-size: 1.05rem;
+}
+.header-left__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+.header-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  border: 1px solid transparent;
+}
+.header-icon-btn:hover {
+  color: var(--color-yellow);
+  border-color: var(--color-bg-muted);
+}
+
+/* static status line in the header — intentionally not a marquee */
+.header-status {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.header-status__text {
+  color: var(--color-light-yellow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header-status__sep {
+  color: var(--color-bg-muted);
+  flex: none;
+}
+
+.site-nav ul {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+.site-nav a:hover,
+.site-nav a.active {
+  color: var(--color-text-primary);
+  background: var(--color-bg-muted);
+}
+.site-nav .eye-blink .nav-icon {
+  color: var(--color-accent);
+  animation: blink 4s steps(1) infinite;
+}
+@keyframes blink {
+  0%, 92%, 100% { opacity: 1; }
+  94%, 98% { opacity: 0.15; }
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--color-text-primary);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .header-status { display: none; }
+  .menu-toggle { display: block; }
+  .site-nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-bg-muted);
+    border-radius: 0 0 0 14px;
+    padding: 0.5rem;
+    display: none;
+  }
+  .site-nav.open { display: block; }
+  .site-nav ul { flex-direction: column; align-items: stretch; }
+  .nav-text { display: inline; }
+}
+
+/* ---- Home: one featured card, centred in the viewport ------------------- */
+/* Sized to fit between header and footer without introducing a scrollbar.
+   dvh so mobile browser chrome doesn't push it over. */
+.home-stage {
+  min-height: calc(100dvh - 250px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.featured-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  perspective: 1200px;
+}
+.post-card.post-card--featured {
+  flex: 0 0 auto;
+  width: min(560px, 92vw);
+  padding-top: 0.65rem;
+  border: 1px solid rgba(253, 251, 212, 0.09);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 42%),
+    var(--color-bg-secondary);
+}
+.post-card--featured .featured-card__topline {
+  min-height: 2.45rem;
+  padding: 0.15rem 1rem 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 5;
+}
+.featured-card__signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.featured-card__signal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-green);
+  box-shadow: 0 0 0 4px rgba(55, 217, 158, 0.08), 0 0 10px rgba(55, 217, 158, 0.45);
+}
+.featured-card__index {
+  color: rgba(190, 174, 148, 0.62);
+}
+.post-card--featured .post-card__pin,
+.post-card--featured .post-card__views {
+  top: 4.15rem;
+}
+.post-card--featured .post-thumb-wrapper {
+  margin: 0 0.75rem;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  border-color: rgba(253, 251, 212, 0.12);
+  transform: translate3d(
+    var(--image-shift-x, 0px),
+    var(--image-shift-y, 0px),
+    24px
+  );
+  transition: transform 0.22s ease-out, border-color 0.3s var(--ease);
+}
+.post-card--featured:hover .post-thumb-wrapper {
+  border-color: rgba(253, 251, 212, 0.24);
+}
+.featured-card__image-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 45%, rgba(12, 8, 12, 0.78) 100%),
+    linear-gradient(90deg, rgba(12, 8, 12, 0.25), transparent 35%);
+}
+.featured-card__category,
+.featured-card__open {
+  position: absolute;
+  bottom: 0.75rem;
+  z-index: 2;
+  color: var(--color-text-primary);
+  font-size: 0.67rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.featured-card__category {
+  left: 0.85rem;
+  padding: 0.25em 0.65em;
+  border: 1px solid rgba(253, 251, 212, 0.2);
+  border-radius: var(--radius-pill);
+  background: rgba(18, 13, 18, 0.56);
+  backdrop-filter: blur(6px);
+}
+.featured-card__open {
+  right: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.post-card--featured:hover .featured-card__open,
+.post-card--featured:focus-within .featured-card__open {
+  opacity: 0.88;
+  transform: none;
+}
+.post-card--featured .post-content {
+  padding: 1.2rem 1.35rem 0.65rem;
+  transform: translate3d(
+    var(--content-shift-x, 0px),
+    var(--content-shift-y, 0px),
+    18px
+  );
+  transition: transform 0.22s ease-out;
+}
+.featured-card__kicker {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--color-accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.post-card--featured .post-content h2 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(1.35rem, 3.4vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.post-card--featured .post-excerpt {
+  font-size: 0.86rem;
+}
+.post-card--featured .post-meta {
+  margin-inline: 1.35rem;
+  padding-bottom: 1.15rem;
+}
+.post-card--featured .post-tags {
+  gap: 0.45rem;
+}
+.featured-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 1.2em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-bg-muted);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  transition: all 0.2s var(--ease);
+}
+.featured-more:hover {
+  color: var(--color-yellow);
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 620px) {
+  .home-stage { padding-inline: 1rem; }
+  .post-card.post-card--featured { width: min(100%, 430px); }
+  .post-card--featured .post-content { padding-inline: 1rem; }
+  .post-card--featured .post-meta { margin-inline: 1rem; }
+  .featured-card__open { display: none; }
+}
+
+/* ---- Post grid & cards -------------------------------------------------- */
+.post-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+  row-gap: 3rem;
+  width: min(100%, var(--max-content));
+  margin: 0 auto;
+  perspective: 1200px;
+}
+.post-card {
+  flex: 0 0 calc((100% - 4rem) / 3);
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.post-card:hover {
+  transform: translateY(-6px) rotateX(2deg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+.post-card__link {
+  color: inherit;
+  display: block;
+}
+/* the artwork sits inset like a framed picture rather than bleeding to the edge */
+.post-thumb-wrapper {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  margin: 10px 10px 0;
+  border-radius: 12px;
+  border: 1px solid rgba(253, 251, 212, 0.07);
+  background: var(--color-bg-muted);
+  position: relative;
+}
+.post-thumb-wrapper::after {
+  /* soft inner shadow so the art doesn't look pasted on */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 -30px 40px -30px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+.post-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease);
+}
+.post-card:hover .post-thumb {
+  transform: scale(1.06);
+}
+.post-content {
+  padding: 0.9rem 1.15rem 0.5rem;
+}
+.post-content h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+.post-excerpt {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+/* pin the footer without leaving a canyon above it */
+.post-meta {
+  padding: 0.5rem 1.15rem 1rem;
+  margin-top: auto;
+  border-top: 1px solid rgba(74, 62, 68, 0.55);
+  margin-inline: 1.15rem;
+  padding-inline: 0;
+  padding-top: 0.7rem;
+}
+.post-date {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.post-card__pin {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  background: var(--color-accent);
+  color: var(--color-text-primary);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  z-index: 2;
+}
+.post-card__views {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--color-text-primary);
+  padding: 0.2em 0.6em;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  display: flex;
+  gap: 0.35em;
+  align-items: center;
+  z-index: 2;
+}
+
+@media (max-width: 1024px) {
+  .post-card { flex: 0 0 calc((100% - 2rem) / 2); }
+}
+@media (max-width: 620px) {
+  .post-card { flex: 0 0 100%; }
+}
+
+/* ---- Page heading ------------------------------------------------------- */
+.page-heading {
+  text-align: center;
+  margin: 1.5rem 0 2rem;
+}
+.page-heading h1 {
+  font-size: 1.8rem;
+  margin: 0 0 0.4rem;
+}
+.page-heading p {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ---- Post page ---------------------------------------------------------- */
+.post-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 2.5rem;
+  align-items: start;
+  width: min(100%, 1400px);
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+@media (max-width: 1100px) {
+  .post-layout { grid-template-columns: 1fr; }
+  .toc-sidebar { display: none; }
+}
+
+.blog-hero {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-card);
+  isolation: isolate;
+}
+.blog-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.32) saturate(1.1);
+  z-index: -1;
+}
+.blog-hero__content {
+  padding: 2.5rem 2rem;
+  background: linear-gradient(180deg, rgba(44, 35, 40, 0.2), rgba(44, 35, 40, 0.9));
+}
+.blog-hero__title {
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+.blog-meta-core {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.blog-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.3em 0.75em;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--color-bg-muted);
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+  cursor: default;
+}
+button.blog-meta-pill {
+  cursor: pointer;
+  font-family: var(--font-primary);
+}
+button.blog-meta-pill:hover {
+  border-color: var(--color-accent);
+  color: var(--color-yellow);
+}
+.hero-abstract {
+  margin: 1.2rem 0 0;
+  color: var(--color-light-yellow);
+  font-style: italic;
+}
+
+/* ---- Post body (rendered markdown) ------------------------------------- */
+.post-body {
+  font-size: 1.02rem;
+}
+.post-body h1,
+.post-body h2,
+.post-body h3 {
+  scroll-margin-top: 90px;
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-bg-muted);
+  padding-bottom: 0.3rem;
+  margin-top: 2.2rem;
+}
+.post-body h2 { font-size: 1.4rem; }
+.post-body h3 { font-size: 1.15rem; border-bottom: none; }
+.post-body p { margin: 1rem 0; }
+.post-body a { text-decoration: underline; text-underline-offset: 3px; }
+.post-body ul,
+.post-body ol { padding-left: 1.4rem; }
+.post-body li { margin: 0.4rem 0; }
+.post-body blockquote {
+  border-left: 3px solid var(--color-accent);
+  margin: 1.3rem 0;
+  padding: 0.6rem 1.1rem;
+  background: var(--color-bg-secondary);
+  border-radius: 0 10px 10px 0;
+  color: var(--color-text-muted);
+}
+.post-body code {
+  font-family: var(--font-mono);
+  background: var(--color-bg-secondary);
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  font-size: 0.9em;
+  color: var(--color-light-pink);
+}
+.post-body pre {
+  background: #241c20;
+  border: 1px solid var(--color-bg-muted);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.3rem 0;
+}
+.post-body pre code {
+  background: none;
+  padding: 0;
+  color: var(--color-text-primary);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.post-body mark {
+  background: rgba(234, 157, 52, 0.25);
+  color: var(--color-light-yellow);
+  padding: 0.05em 0.25em;
+  border-radius: 4px;
+}
+.post-body img {
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--color-bg-muted);
+}
+.anchor-heading {
+  opacity: 0;
+  margin-left: 0.4rem;
+  font-size: 0.8em;
+  transition: opacity 0.15s var(--ease);
+}
+.post-body h1:hover .anchor-heading,
+.post-body h2:hover .anchor-heading,
+.post-body h3:hover .anchor-heading {
+  opacity: 0.6;
+}
+
+/* ---- TOC ---------------------------------------------------------------- */
+.toc-sidebar {
+  position: sticky;
+  top: 90px;
+  align-self: start;
+}
+.toc-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  margin-bottom: 0.6rem;
+}
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--color-bg-muted);
+}
+.toc-list a {
+  display: block;
+  padding: 0.25rem 0 0.25rem 0.8rem;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-size: 0.83rem;
+}
+.toc-list a:hover,
+.toc-list a.active {
+  color: var(--color-yellow);
+  border-left-color: var(--color-accent);
+}
+.toc-list .toc-h3 a { padding-left: 1.6rem; font-size: 0.78rem; }
+
+/* ---- Post nav (prev / next) -------------------------------------------- */
+.post-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.5rem 0 1rem;
+  flex-wrap: wrap;
+}
+.post-nav__link {
+  flex: 1 1 220px;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--color-bg-muted);
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+}
+.post-nav__link:hover { border-color: var(--color-accent); }
+.post-nav__dir { font-size: 0.75rem; color: var(--color-text-muted); }
+.post-nav__title { color: var(--color-text-primary); }
+.post-nav__link--next { text-align: right; }
+
+/* ---- Footer ------------------------------------------------------------- */
+.site-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-bg-muted);
+  padding: 1.1rem 1.5rem 1.25rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  margin-top: 0;
+}
+
+/* ---- Alert / plaque boxes ---------------------------------------------- */
+.plaque {
+  border-radius: 12px;
+  border: 1px solid var(--color-bg-muted);
+  background: var(--color-bg-secondary);
+  margin: 1.4rem 0;
+  overflow: hidden;
+}
+.plaque__header {
+  padding: 0.5rem 1rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-bg-muted);
+}
+.plaque__body { padding: 0.8rem 1rem; }
+.plaque--alert .plaque__header { color: var(--color-red); }
+.plaque--info .plaque__header { color: var(--color-blue); }
+.plaque--success .plaque__header { color: var(--color-green); }
